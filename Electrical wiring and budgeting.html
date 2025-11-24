@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1BHK Electrical Wiring Game</title>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+        const Zap = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>;
+        const Home = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>;
+        const CheckCircle = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>;
+        const AlertCircle = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>;
+        const XCircle = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>;
+
+        const COMPONENTS = [
+          { name: 'LED Light Fixture', cost: 500, max: 12, color: '#FFD700', room: 'all' },
+          { name: 'Ceiling Fan Unit', cost: 1200, max: 5, color: '#4169E1', room: 'bedroom/living' },
+          { name: '1.5 Ton AC Unit', cost: 35000, max: 2, color: '#DC143C', room: 'bedroom' },
+          { name: 'Power Socket (6A)', cost: 150, max: 10, color: '#32CD32', room: 'all' },
+          { name: 'Water Heater/Geyser', cost: 2500, max: 1, color: '#FFFFFF', room: 'bathroom' },
+          { name: 'Kitchen Switchboard', cost: 800, max: 2, color: '#9370DB', room: 'kitchen' },
+          { name: 'Tube Light', cost: 350, max: 6, color: '#00CED1', room: 'all' },
+          { name: 'Exhaust Fan', cost: 900, max: 3, color: '#FF6347', room: 'bathroom/kitchen' },
+          { name: 'TV Power Point', cost: 200, max: 3, color: '#FF69B4', room: 'bedroom/living' },
+          { name: 'Refrigerator Socket', cost: 250, max: 1, color: '#20B2AA', room: 'kitchen' },
+          { name: 'Washing Machine Socket', cost: 250, max: 1, color: '#DDA0DD', room: 'bathroom' },
+          { name: 'Microwave Socket', cost: 200, max: 1, color: '#F4A460', room: 'kitchen' },
+          { name: 'WiFi Router Socket', cost: 150, max: 2, color: '#87CEEB', room: 'living' },
+          { name: 'Door Bell', cost: 400, max: 1, color: '#FFB6C1', room: 'entrance' },
+          { name: 'Night Lamp', cost: 300, max: 4, color: '#FFDAB9', room: 'bedroom' }
+        ];
+
+        const BUDGET = 50000;
+
+        const ROOM_ASSIGNMENTS = {
+          'Bedroom': ['LED Light Fixture', 'Ceiling Fan Unit', '1.5 Ton AC Unit', 'Power Socket (6A)', 'Tube Light', 'TV Power Point', 'Night Lamp'],
+          'Living Room': ['LED Light Fixture', 'Ceiling Fan Unit', 'Power Socket (6A)', 'Tube Light', 'TV Power Point', 'WiFi Router Socket'],
+          'Kitchen': ['LED Light Fixture', 'Kitchen Switchboard', 'Power Socket (6A)', 'Tube Light', 'Exhaust Fan', 'Refrigerator Socket', 'Microwave Socket'],
+          'Bathroom': ['LED Light Fixture', 'Water Heater/Geyser', 'Power Socket (6A)', 'Exhaust Fan', 'Washing Machine Socket'],
+          'Entrance': ['LED Light Fixture', 'Door Bell']
+        };
+
+        function ElectricalGame() {
+          const [phase, setPhase] = useState('budget');
+          const [quantities, setQuantities] = useState(COMPONENTS.map(() => 0));
+          const [leftWires, setLeftWires] = useState([]);
+          const [rightWires, setRightWires] = useState([]);
+          const [currentWire, setCurrentWire] = useState(null);
+          const [connections, setConnections] = useState({});
+          const [gameResult, setGameResult] = useState(null);
+
+          const totalCost = quantities.reduce((sum, qty, idx) => sum + qty * COMPONENTS[idx].cost, 0);
+          const remaining = BUDGET - totalCost;
+
+          const updateQuantity = (idx, delta) => {
+            const newQty = Math.max(0, Math.min(COMPONENTS[idx].max, quantities[idx] + delta));
+            const newQuantities = [...quantities];
+            newQuantities[idx] = newQty;
+            setQuantities(newQuantities);
+          };
+
+          const getRoomComponents = () => {
+            const roomComps = {};
+            Object.keys(ROOM_ASSIGNMENTS).forEach(room => {
+              roomComps[room] = [];
+              ROOM_ASSIGNMENTS[room].forEach(compName => {
+                const compIdx = COMPONENTS.findIndex(c => c.name === compName);
+                if (quantities[compIdx] > 0) {
+                  roomComps[room].push({
+                    name: compName,
+                    count: quantities[compIdx],
+                    color: COMPONENTS[compIdx].color
+                  });
+                }
+              });
+            });
+            return roomComps;
+          };
+
+          const startWiringPhase = () => {
+            if (totalCost > BUDGET) {
+              alert('Budget exceeded! Reduce your selections.');
+              return;
+            }
+            if (totalCost === 0) {
+              alert('Please select at least one component!');
+              return;
+            }
+
+            const wireList = [];
+            quantities.forEach((qty, idx) => {
+              for (let i = 0; i < qty; i++) {
+                wireList.push({
+                  id: wireList.length,
+                  name: COMPONENTS[idx].name,
+                  color: COMPONENTS[idx].color
+                });
+              }
+            });
+
+            const rightShuffled = [...wireList].sort(() => Math.random() - 0.5);
+            
+            setLeftWires(wireList);
+            setRightWires(rightShuffled);
+            setConnections({});
+            setCurrentWire(null);
+            setGameResult(null);
+            setPhase('wiring');
+          };
+
+          const startDragging = (wireId, side, e) => {
+            e.preventDefault();
+            const rect = e.currentTarget.getBoundingClientRect();
+            const parent = document.getElementById('wiring-container').getBoundingClientRect();
+            
+            setCurrentWire({
+              leftId: side === 'left' ? wireId : null,
+              rightId: side === 'right' ? wireId : null,
+              side: side,
+              startX: side === 'left' ? rect.right - parent.left : rect.left - parent.left,
+              startY: rect.top + rect.height / 2 - parent.top,
+              currentX: side === 'left' ? rect.right - parent.left : rect.left - parent.left,
+              currentY: rect.top + rect.height / 2 - parent.top
+            });
+          };
+
+          const handleMouseMove = (e) => {
+            if (currentWire) {
+              const parent = document.getElementById('wiring-container').getBoundingClientRect();
+              setCurrentWire({
+                ...currentWire,
+                currentX: e.clientX - parent.left,
+                currentY: e.clientY - parent.top
+              });
+            }
+          };
+
+          const handleDrop = (wireId, side, e) => {
+            e.preventDefault();
+            if (!currentWire) return;
+
+            if (currentWire.side === side) {
+              setCurrentWire(null);
+              return;
+            }
+
+            const leftId = currentWire.side === 'left' ? currentWire.leftId : wireId;
+            const rightId = currentWire.side === 'right' ? currentWire.rightId : wireId;
+
+            if (connections[leftId] !== undefined) {
+              setCurrentWire(null);
+              return;
+            }
+
+            if (Object.values(connections).includes(rightId)) {
+              setCurrentWire(null);
+              return;
+            }
+
+            setConnections({
+              ...connections,
+              [leftId]: rightId
+            });
+            setCurrentWire(null);
+          };
+
+          const handleMouseUp = () => {
+            setCurrentWire(null);
+          };
+
+          const checkConnections = () => {
+            if (Object.keys(connections).length !== leftWires.length) {
+              alert('Connect all wires before checking!');
+              return;
+            }
+
+            let correct = 0;
+            Object.entries(connections).forEach(([leftId, rightId]) => {
+              const leftWire = leftWires[leftId];
+              const rightWire = rightWires[rightId];
+              if (leftWire.color === rightWire.color && leftWire.name === rightWire.name) {
+                correct++;
+              }
+            });
+
+            setGameResult({
+              correct,
+              total: leftWires.length,
+              percentage: Math.round((correct / leftWires.length) * 100)
+            });
+          };
+
+          const resetConnections = () => {
+            setConnections({});
+            setGameResult(null);
+          };
+
+          const resetGame = () => {
+            setPhase('budget');
+            setQuantities(COMPONENTS.map(() => 0));
+            setGameResult(null);
+            setConnections({});
+            setCurrentWire(null);
+          };
+
+          const roomComponents = getRoomComponents();
+
+          const getWirePosition = (wireId, side) => {
+            const element = document.querySelector(`[data-wire="${side}-${wireId}"]`);
+            if (!element) return null;
+            
+            const rect = element.getBoundingClientRect();
+            const parent = document.getElementById('wiring-container')?.getBoundingClientRect();
+            if (!parent) return null;
+
+            return {
+              x: side === 'left' ? rect.right - parent.left : rect.left - parent.left,
+              y: rect.top + rect.height / 2 - parent.top
+            };
+          };
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-gray-900 to-gray-800 p-4">
+              <div className="max-w-7xl mx-auto">
+                <div className="bg-gray-800 rounded-lg shadow-2xl p-6 mb-4 border-2 border-yellow-500">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <Zap className="w-8 h-8 text-yellow-400" />
+                      <h1 className="text-3xl font-bold text-yellow-400">1BHK Electrical Wiring Task</h1>
+                    </div>
+                    {phase === 'wiring' && (
+                      <button
+                        onClick={resetGame}
+                        className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 font-semibold"
+                      >
+                        Reset Game
+                      </button>
+                    )}
+                  </div>
+                  
+                  {phase === 'budget' && (
+                    <div className="bg-gray-700 p-4 rounded-lg mb-4 border border-yellow-500">
+                      <div className="grid grid-cols-3 gap-4 text-center">
+                        <div>
+                          <p className="text-sm text-gray-300">Total Budget</p>
+                          <p className="text-2xl font-bold text-yellow-400">₹{BUDGET.toLocaleString()}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-300">Current Cost</p>
+                          <p className={`text-2xl font-bold ${totalCost > BUDGET ? 'text-red-400' : 'text-green-400'}`}>
+                            ₹{totalCost.toLocaleString()}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-300">Remaining</p>
+                          <p className={`text-2xl font-bold ${remaining < 0 ? 'text-red-400' : 'text-green-400'}`}>
+                            ₹{remaining.toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {phase === 'budget' && (
+                  <div className="space-y-4">
+                    <div className="bg-gray-800 rounded-lg shadow-2xl p-6 border-2 border-yellow-500">
+                      <h2 className="text-2xl font-bold mb-4 text-yellow-400">Phase 1: Select Components</h2>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
+                        {COMPONENTS.map((comp, idx) => (
+                          <div key={idx} className="bg-gray-700 rounded-lg p-3 border border-gray-600 hover:border-yellow-500 transition-colors">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-3 flex-1">
+                                <div 
+                                  className="w-6 h-6 rounded flex-shrink-0"
+                                  style={{ 
+                                    backgroundColor: comp.color,
+                                    border: comp.color === '#FFFFFF' ? '2px solid #666' : 'none'
+                                  }}
+                                ></div>
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-white text-sm">{comp.name}</p>
+                                  <p className="text-xs text-gray-400">₹{comp.cost.toLocaleString()} (Max: {comp.max})</p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  onClick={() => updateQuantity(idx, -1)}
+                                  className="w-8 h-8 bg-red-600 text-white rounded hover:bg-red-700 font-bold"
+                                  disabled={quantities[idx] === 0}
+                                >
+                                  -
+                                </button>
+                                <span className="text-xl font-bold w-8 text-center text-yellow-400">{quantities[idx]}</span>
+                                <button
+                                  onClick={() => updateQuantity(idx, 1)}
+                                  className="w-8 h-8 bg-green-600 text-white rounded hover:bg-green-700 font-bold"
+                                  disabled={quantities[idx] === comp.max}
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <button
+                        onClick={startWiringPhase}
+                        disabled={totalCost > BUDGET || totalCost === 0}
+                        className="w-full py-4 bg-yellow-500 text-gray-900 rounded-lg font-bold text-lg hover:bg-yellow-400 disabled:bg-gray-600 disabled:cursor-not-allowed disabled:text-gray-400 transition-colors"
+                      >
+                        START WIRING TASK →
+                      </button>
+                    </div>
+
+                    <div className="bg-gray-800 rounded-lg shadow-2xl p-6 border-2 border-blue-500">
+                      <div className="flex items-center gap-2 mb-4">
+                        <Home className="w-6 h-6 text-blue-400" />
+                        <h2 className="text-2xl font-bold text-blue-400">Room Layout Preview</h2>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                        {Object.entries(roomComponents).map(([room, components]) => (
+                          <div key={room} className="bg-gray-700 rounded-lg p-4 border border-gray-600">
+                            <h3 className="font-bold text-lg mb-3 text-yellow-400">{room}</h3>
+                            {components.length > 0 ? (
+                              <ul className="space-y-1">
+                                {components.map((comp, idx) => (
+                                  <li key={idx} className="flex items-center gap-2 text-gray-300 text-sm">
+                                    <div 
+                                      className="w-3 h-3 rounded flex-shrink-0"
+                                      style={{ 
+                                        backgroundColor: comp.color,
+                                        border: comp.color === '#FFFFFF' ? '1px solid #666' : 'none'
+                                      }}
+                                    ></div>
+                                    <span>• {comp.count}x {comp.name}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="text-gray-500 italic text-sm">No components</p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {phase === 'wiring' && (
+                  <div className="bg-gray-800 rounded-lg shadow-2xl p-6 border-2 border-yellow-500">
+                    <div className="flex items-center justify-between mb-4">
+                      <h2 className="text-2xl font-bold text-yellow-400">Phase 2: Connect the Wires</h2>
+                      <div className="text-yellow-400 font-bold text-lg">
+                        {Object.keys(connections).length} / {leftWires.length} Connected
+                      </div>
+                    </div>
+                    
+                    {!gameResult && (
+                      <div className="bg-blue-900 border-l-4 border-blue-400 p-4 mb-6">
+                        <div className="flex items-start gap-2">
+                          <AlertCircle className="w-5 h-5 text-blue-400 mt-0.5 flex-shrink-0" />
+                          <div className="text-sm text-blue-100">
+                            <p className="font-semibold mb-1">Instructions:</p>
+                            <p>Drag from any left terminal to its matching colored terminal on the right. The right side is shuffled - find the correct matches!</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div 
+                      id="wiring-container"
+                      className="relative bg-gray-900 rounded-lg p-8 border-2 border-gray-700 min-h-[600px]"
+                      onMouseMove={handleMouseMove}
+                      onMouseUp={handleMouseUp}
+                    >
+                      <svg className="absolute inset-0 pointer-events-none" style={{ width: '100%', height: '100%' }}>
+                        {Object.entries(connections).map(([leftId, rightId]) => {
+                          const leftPos = getWirePosition(leftId, 'left');
+                          const rightPos = getWirePosition(rightId, 'right');
+                          
+                          if (leftPos && rightPos) {
+                            const leftWire = leftWires[leftId];
+                            const isCorrect = gameResult && leftWire.color === rightWires[rightId].color && leftWire.name === rightWires[rightId].name;
+                            const isWrong = gameResult && !isCorrect;
+                            
+                            return (
+                              <line
+                                key={`${leftId}-${rightId}`}
+                                x1={leftPos.x}
+                                y1={leftPos.y}
+                                x2={rightPos.x}
+                                y2={rightPos.y}
+                                stroke={isWrong ? '#ff4444' : leftWire.color}
+                                strokeWidth="4"
+                                opacity={isWrong ? "0.5" : "0.8"}
+                              />
+                            );
+                          }
+                          return null;
+                        })}
+                        
+                        {currentWire && (
+                          <line
+                            x1={currentWire.startX}
+                            y1={currentWire.startY}
+                            x2={currentWire.currentX}
+                            y2={currentWire.currentY}
+                            stroke={currentWire.side === 'left' ? leftWires[currentWire.leftId]?.color : rightWires[currentWire.rightId]?.color}
+                            strokeWidth="4"
+                            opacity="0.6"
+                            strokeDasharray="5,5"
+                          />
+                        )}
+                      </svg>
+                      
+                      <div className="relative grid grid-cols-2 gap-16">
+                        <div className="space-y-3">
+                          <h3 className="font-bold text-center text-yellow-400 text-lg mb-6">LEFT PANEL</h3>
+                          {leftWires.map((wire, idx) => (
+                            <div
+                              key={`left-${idx}`}
+                              data-wire={`left-${idx}`}
+                              className="relative flex items-center justify-end"
+                            >
+                              <span className="text-white text-sm mr-4 truncate">{wire.name}</span>
+                              <div
+                                className="w-10 h-10 rounded-full cursor-pointer hover:scale-110 transition-transform flex items-center justify-center border-4 border-gray-700 flex-shrink-0"
+                                style={{ backgroundColor: wire.color }}
+                                onMouseDown={(e) => startDragging(idx, 'left', e)}
+                                onMouseUp={(e) => handleDrop(idx, 'left', e)}
+                              >
+                                {connections[idx] !== undefined && (
+                                  <CheckCircle className="w-5 h-5 text-gray-900" />
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="space-y-3">
+                          <h3 className="font-bold text-center text-yellow-400 text-lg mb-6">RIGHT PANEL</h3>
+                          {rightWires.map((wire, idx) => (
+                            <div
+                              key={`right-${idx}`}
+                              data-wire={`right-${idx}`}
+                              className="relative flex items-center"
+                            >
+                              <div
+                                className="w-10 h-10 rounded-full cursor-pointer hover:scale-110 transition-transform flex items-center justify-center border-4 border-gray-700 flex-shrink-0"
+                                style={{ backgroundColor: wire.color }}
+                                onMouseDown={(e) => startDragging(idx, 'right', e)}
+                                onMouseUp={(e) => handleDrop(idx, 'right', e)}
+                              >
+                                {Object.values(connections).includes(idx) && (
+                                  <CheckCircle className="w-5 h-5 text-gray-900" />
+                                )}
+                              </div>
+                              <span className="text-white text-sm ml-4 truncate">{wire.name}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-6 flex gap-4">
+                      <button
+                        onClick={checkConnections}
+                        disabled={Object.keys(connections).length !== leftWires.length}
+                        className="flex-1 py-4 bg-green-600 text-white rounded-lg font-bold text-lg hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed"
+                      >
+                        Check Connections
+                      </button>
+                      <button
+                        onClick={resetConnections}
+                        className="px-6 py-4 bg-orange-600 text-white rounded-lg font-bold text-lg hover:bg-orange-700"
+                      >
+                        Reset Wires
+                      </button>
+                    </div>
+
+                    {gameResult && (
+                      <div className={`mt-6 p-6 rounded-lg text-center border-2 ${
+                        gameResult.percentage === 100
+                          ? 'bg-green-900 border-green-400'
+                          : 'bg-red-900 border-red-400'
+                      }`}>
+                        {gameResult.percentage === 100 ? (
+                          <>
+                            <CheckCircle className="w-16 h-16 text-green-400 mx-auto mb-3" />
+                            <h3 className="text-3xl font-bold text-green-400 mb-2">TASK COMPLETE!</h3>
+                            <p className="text-green-200">All wires connected correctly! Perfect score!</p>
+                          </>
+                        ) : (
+                          <>
+                            <XCircle className="w-16 h-16 text-red-400 mx-auto mb-3" />
+                            <h3 className="text-3xl font-bold text-red-400 mb-2">TASK FAILED</h3>
+                            <p className="text-red-200 text-xl mb-2">
+                              {gameResult.correct} / {gameResult.total} correct ({gameResult.percentage}%)
+                            </p>
+                            <p className="text-red-300">Some wires are incorrectly connected. Try again!</p>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        }
+
+        ReactDOM.render(<ElectricalGame />, document.getElementById('root'));
+    </script>
+</body>
+</html>
